@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>영도 에스원지문등록관리</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<style>
+/* Layout: 출입통제 콘솔 — 상단 4개 출입구역 알림판(클릭해야 꺼짐), 요약 카운터, 부서별 대장, 오른쪽 편집 시트 */
+:root{
+  --bg:#f3f5f7; --surface:#ffffff; --line:#dde2e8; --fg:#18212b; --muted:#5f6b78;
+  --accent:#1f5f8b; --accent-soft:#e3eef6;
+  --danger:#b3261e; --danger-soft:#fbe9e7; --warn:#8a5a00; --warn-soft:#fff3d6;
+  --ok:#2e6b3f; --ok-soft:#e5f2e8; --off:#8a949f; --off-soft:#eceff2;
+  --shadow:0 12px 32px rgba(20,34,50,.16);
+  --font:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#11161c; --surface:#19202a; --line:#2b3542; --fg:#e6ebf0; --muted:#98a4b1;
+  --accent:#7cb6e0; --accent-soft:#1c3040;
+  --danger:#ff8a80; --danger-soft:#3a1d1b; --warn:#f2c265; --warn-soft:#352a12;
+  --ok:#8fd19e; --ok-soft:#1a2e20; --off:#7d8895; --off-soft:#232b35;
+  --shadow:0 12px 32px rgba(0,0,0,.5); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11161c; --surface:#19202a; --line:#2b3542; --fg:#e6ebf0; --muted:#98a4b1;
+  --accent:#7cb6e0; --accent-soft:#1c3040;
+  --danger:#ff8a80; --danger-soft:#3a1d1b; --warn:#f2c265; --warn-soft:#352a12;
+  --ok:#8fd19e; --ok-soft:#1a2e20; --off:#7d8895; --off-soft:#232b35;
+  --shadow:0 12px 32px rgba(0,0,0,.5); color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:14px;line-height:1.5}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:16px;padding-block:24px 48px;display:grid;gap:18px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+.eyebrow{font-size:12px;letter-spacing:.08em;color:var(--muted);font-weight:600}
+h1{margin:2px 0 0;font-size:24px;font-weight:700;text-wrap:balance}
+.today{font-family:var(--mono);font-size:13px;color:var(--muted)}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:8px 14px}
+button:focus-visible,input:focus-visible,select:focus-visible,tr.row:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.primary{background:var(--accent);border-color:var(--accent);color:var(--surface);font-weight:600}
+button:disabled{opacity:.5;cursor:not-allowed}
+.hbtns{display:flex;flex-wrap:wrap;gap:8px}
+
+/* 알림판 */
+.board-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px}
+.board-head h2{margin:0;font-size:16px}
+.board-head .note{margin:0}
+.board-head .right{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+#dlBtn{font-size:13px;padding:6px 12px;font-weight:600}
+.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+@media (max-width:1100px){.board{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:900px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.board{grid-template-columns:1fr}}
+.site{background:var(--surface);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;min-width:0}
+.site.hot{border-color:var(--danger);box-shadow:inset 0 3px 0 var(--danger)}
+.site-h{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.site-h b{font-size:15px}
+.site-h .cnt{margin-left:auto;font-family:var(--mono);font-size:13px;padding:1px 9px;border-radius:999px;background:var(--off-soft);color:var(--off)}
+.site.hot .cnt{background:var(--danger);color:var(--surface)}
+.lamp{width:9px;height:9px;border-radius:50%;background:var(--ok)}
+.site.hot .lamp{background:var(--danger);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--danger) 20%,transparent)}}
+@media (prefers-reduced-motion:reduce){.site.hot .lamp{animation:none}}
+.site ul{list-style:none;margin:0;padding:6px;display:grid;gap:4px;max-height:320px;overflow-y:auto}
+.site li{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:7px;background:var(--danger-soft)}
+.site li .who{min-width:0;flex:1;display:grid;line-height:1.3}
+.site li .who b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.site li .who span{font-size:12px;color:var(--muted)}
+.site li button{padding:5px 10px;font-size:12px;font-weight:600;background:var(--danger);border-color:var(--danger);color:var(--surface);white-space:nowrap}
+.site .calm{padding:14px 12px;color:var(--muted);font-size:13px}
+.site.need{border-color:var(--accent);box-shadow:inset 0 3px 0 var(--accent)}
+.site.need .lamp{background:var(--accent);animation:none}
+.site.need .cnt{background:var(--accent);color:var(--surface)}
+.site.need li{background:var(--accent-soft)}
+.site.need li button{background:var(--accent);border-color:var(--accent)}
+.newcalm{background:var(--surface);border:1px dashed var(--line);border-radius:10px;padding:12px 16px;color:var(--muted);font-size:13px}
+#soon{border:1px solid var(--line);background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:10px 16px;font-size:13px}
+
+/* 카운터 */
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-align:left;display:grid;gap:2px}
+.stat .n{font-family:var(--mono);font-size:24px;font-variant-numeric:tabular-nums}
+.stat .l{font-size:12px;color:var(--muted)}
+.stat[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.stat.n2 .n{color:var(--accent)} .stat.d .n{color:var(--danger)} .stat.w .n{color:var(--warn)} .stat.o .n{color:var(--off)}
+@media (max-width:900px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:560px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.split{display:grid;grid-template-columns:210px minmax(0,1fr);gap:16px;align-items:start}
+.main{display:grid;gap:12px;min-width:0}
+.teams{display:flex;flex-direction:column;gap:2px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px;position:sticky;top:calc(12px + env(safe-area-inset-top,0px))}
+.teams .lbl{font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--muted);padding:6px 10px 4px}
+.team{display:flex;align-items:center;gap:6px;padding:8px 10px;border:0;border-radius:7px;font-size:13px;background:transparent;text-align:left;width:100%}
+.team:hover{background:var(--bg)}
+.team .tn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.team.all{margin-top:4px;border-top:1px solid var(--line);border-radius:0 0 7px 7px}
+@media (max-width:760px){
+  .split{grid-template-columns:1fr}
+  .teams{position:static;flex-direction:row;overflow-x:auto;padding:4px}
+  .teams .lbl{display:none}
+  .team{width:auto;flex:0 0 auto;border-radius:999px}
+  .team.all{margin-top:0;border-top:0;border-radius:999px}
+}
+.team .c{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.team .al{font-family:var(--mono);font-size:11px;font-weight:600;background:var(--danger);color:var(--surface);border-radius:999px;padding:0 6px}
+.team .nw{font-family:var(--mono);font-size:11px;font-weight:600;background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:0 6px}
+.team[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface);font-weight:600}
+.team[aria-pressed="true"] .c{color:var(--surface);opacity:.8}
+.teamhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
+.teamhead h2{margin:0;font-size:18px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px}
+.toolbar input,.toolbar select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg)}
+.toolbar input{flex:1;min-width:0}
+
+/* 대장 */
+.ledger{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:900px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.03em;background:var(--bg)}
+th.z,td.z{text-align:center;width:72px}
+tr.dept td{background:var(--accent-soft);color:var(--accent);font-weight:600;font-size:13px;padding-block:6px}
+tr.row{cursor:pointer}
+tr.row:hover td{background:var(--bg)}
+tr.row.gone td{color:var(--off)}
+td.num,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:13px}
+.kind{font-size:12px;color:var(--muted)}
+.zc{display:inline-block;min-width:26px;font-size:12px;font-weight:600;padding:1px 6px;border-radius:5px}
+.zc.o{background:var(--accent-soft);color:var(--accent)}
+.zc.x{color:var(--off)}
+.zc.al{background:var(--danger);color:var(--surface)}
+.zc.pd{border:1px dashed var(--accent);color:var(--accent)}
+.zc.cl{background:var(--off-soft);color:var(--off);text-decoration:line-through}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px}
+.p-active{background:var(--ok-soft);color:var(--ok)}
+.p-soon{background:var(--warn-soft);color:var(--warn)}
+.p-due{background:var(--danger-soft);color:var(--danger)}
+.p-new{background:var(--accent-soft);color:var(--accent)}
+.p-done{background:var(--off-soft);color:var(--off)}
+.empty{padding:36px 16px;text-align:center;color:var(--muted)}
+.note{font-size:12px;color:var(--muted)}
+
+/* 편집 시트 */
+#scrim{position:fixed;inset:0;background:rgba(10,16,24,.45);z-index:10}
+#sheet{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:var(--surface);z-index:11;box-shadow:var(--shadow);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+#sheet form{display:grid;gap:14px;padding:20px;overflow-y:auto;flex:1}
+#sheet h2{margin:0;font-size:18px}
+label.f{display:grid;gap:4px;font-size:12px;color:var(--muted);font-weight:600}
+label.f input{font:inherit;font-size:14px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-weight:400}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+fieldset{border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:grid;gap:8px;margin:0}
+legend{font-size:12px;color:var(--muted);font-weight:600;padding:0 4px}
+.zrow{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px 12px}
+.newbox{display:flex;align-items:flex-start;gap:8px;font-size:13px;background:var(--accent-soft);color:var(--accent);border-radius:8px;padding:8px 10px;cursor:pointer}
+.newbox input{margin-top:3px}
+.chk{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
+.chk:has(input:checked){background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+.clr{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;padding:14px 20px;border-top:1px solid var(--line)}
+.actions .spacer{flex:1}
+.danger-text{color:var(--danger);border-color:var(--danger)}
+#err{color:var(--danger);font-size:13px;margin:0}
+#draftBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border-radius:8px;padding:10px 12px;font-size:13px;background:var(--accent-soft);color:var(--accent)}
+#draftBar span{flex:1;min-width:180px}
+#draftBar button{padding:5px 10px;font-size:12px}
+#sheet.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@media (prefers-reduced-motion:reduce){#sheet.shake{animation:none}}
+#chgNote{border-radius:8px;padding:10px 12px;font-size:13px;display:grid;gap:4px;background:var(--warn-soft);color:var(--warn)}
+#chgNote b{font-weight:600}
+.hist{display:grid;gap:4px;font-size:12px;color:var(--muted)}
+.hist b{color:var(--fg);font-weight:600}
+.tagx{display:inline-block;font-size:11px;font-weight:600;padding:0 6px;border-radius:999px;background:var(--warn-soft);color:var(--warn);margin-left:4px}
+
+/* 가져오기 */
+#imp{position:fixed;inset:0;margin:auto;width:min(860px,calc(100% - 32px));height:fit-content;max-height:calc(100% - 48px);background:var(--surface);z-index:11;box-shadow:var(--shadow);border-radius:12px;display:flex;flex-direction:column}
+#imp .ihead{padding:18px 20px 10px;display:grid;gap:6px}
+#imp h2{margin:0;font-size:18px}
+#imp .ibody{overflow:auto;padding:0 20px;flex:1;min-height:0}
+#imp table{min-width:720px;font-size:13px}
+#imp td,#imp th{padding:6px 8px}
+.tag{font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px}
+.t-new{background:var(--ok-soft);color:var(--ok)} .t-upd{background:var(--accent-soft);color:var(--accent)} .t-same{background:var(--off-soft);color:var(--off)} .t-skip{background:var(--off-soft);color:var(--off)}
+tr.skip td{color:var(--off)}
+.sum{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted)}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 16px;border-radius:8px;z-index:20;font-size:13px}
+/* 로그인 · 사용자 관리 */
+.userbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;font-size:13px}
+.userbar .me{color:var(--muted);margin-right:auto}
+.userbar .me b{color:var(--fg)}
+.userbar button{padding:5px 10px;font-size:12px}
+#usersBtn.has{border-color:var(--accent);color:var(--accent);font-weight:600}
+#auth{position:fixed;inset:0;z-index:30;background:var(--bg);display:grid;place-items:center;padding:16px;overflow:auto}
+.authcard{width:min(440px,100%);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:24px;display:grid;gap:14px;box-shadow:var(--shadow)}
+.authh{font-size:22px;margin:0}
+.tabs{display:flex;gap:4px;background:var(--bg);border-radius:9px;padding:3px}
+.tabs button{flex:1;border:0;background:transparent;padding:7px 10px;border-radius:7px}
+.tabs button[aria-selected="true"]{background:var(--surface);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.authform{display:grid;gap:12px}
+.authform .primary{padding:10px 14px}
+.authmsg{margin:0;font-size:13px;border-radius:8px;padding:9px 12px;background:var(--danger-soft);color:var(--danger)}
+.authmsg.ok{background:var(--ok-soft);color:var(--ok)}
+.modal{position:fixed;inset:0;margin:auto;width:min(900px,calc(100% - 32px));height:fit-content;max-height:calc(100% - 48px);background:var(--surface);z-index:11;box-shadow:var(--shadow);border-radius:12px;display:flex;flex-direction:column}
+.modal.small{width:min(420px,calc(100% - 32px))}
+.mhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.mhead h2{margin:0;font-size:18px}
+.mbody{overflow:auto;padding:14px 20px 20px;display:grid;gap:10px;min-height:0}
+.mbody h3{margin:8px 0 0;font-size:14px}
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+.utbl{min-width:640px;font-size:13px}
+.utbl td,.utbl th{padding:7px 9px}
+.utbl select{font:inherit;font-size:12px;padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg)}
+.utbl button{padding:4px 9px;font-size:12px;margin-right:4px}
+.utbl .ok{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.row3{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row3 input[type=text],.row3 select{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);min-width:0;flex:1}
+.err{color:var(--danger);font-size:13px;margin:0}
+.stchip{font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:var(--off-soft);color:var(--off)}
+.stchip.approved{background:var(--ok-soft);color:var(--ok)}
+.stchip.pending{background:var(--warn-soft);color:var(--warn)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="userbar" id="userbar" hidden>
+    <span class="me"><b id="meName"></b> · <span id="meRole"></span></span>
+    <button type="button" id="usersBtn" hidden>사용자 관리</button>
+    <button type="button" id="pwBtn">비밀번호 변경</button>
+    <button type="button" id="logoutBtn">로그아웃</button>
+  </div>
+  <header>
+    <div>
+      <div class="eyebrow">S1 출입통제 · 영도 지문 등록 대장</div>
+      <h1>영도 에스원지문등록관리</h1>
+      <div class="today" id="today"></div>
+    </div>
+    <div class="hbtns">
+      <button id="listBtn" type="button" hidden>등록 명단 엑셀 다운로드</button>
+      <button id="fileBtn" type="button">엑셀로 가져오기</button>
+      <button class="primary" id="addBtn" type="button">+ 신규 입사자 등록</button>
+      <input id="fileIn" type="file" accept=".xlsx,.xls,.csv" hidden>
+    </div>
+  </header>
+
+  <section aria-labelledby="boardTitle" style="display:grid;gap:10px">
+    <div class="board-head">
+      <h2 id="boardTitle">지문 삭제 알림</h2>
+      <div class="right">
+        <p class="note">퇴사(수정일 다음 날부터)와 팀·구역 변경으로 빠진 구역이 올라옵니다. 에스원에서 지문을 지운 뒤 ‘삭제 확인’을 눌러야 꺼져요.</p>
+        <button type="button" id="dlBtn" hidden>알림 명단 엑셀 다운로드</button>
+      </div>
+    </div>
+    <div class="board" id="board"></div>
+  </section>
+  <div id="soon" hidden></div>
+
+  <section aria-labelledby="newTitle" style="display:grid;gap:10px">
+    <div class="board-head">
+      <h2 id="newTitle">지문 등록 대기</h2>
+      <p class="note">신규 입사자와 팀·구역 변경으로 새로 추가된 구역이 올라옵니다. 에스원에 지문을 등록한 뒤 ‘등록 완료’를 누르세요.</p>
+    </div>
+    <div class="board" id="newBoard"></div>
+    <div class="newcalm" id="newCalm" hidden>등록 대기 중인 사람이 없어요. 위쪽 ‘+ 신규 입사자 등록’으로 이름을 미리 올려 두세요.</div>
+  </section>
+
+  <div class="stats" id="stats">
+    <button class="stat" data-f="all" type="button" aria-pressed="true"><span class="n" id="sAll">–</span><span class="l">등록 인원 (처리완료 제외)</span></button>
+    <button class="stat n2" data-f="new" type="button" aria-pressed="false"><span class="n" id="sNew">–</span><span class="l">지문 등록 대기</span></button>
+    <button class="stat d" data-f="due" type="button" aria-pressed="false"><span class="n" id="sDue">–</span><span class="l">알림 켜진 인원</span></button>
+    <button class="stat w" data-f="soon" type="button" aria-pressed="false"><span class="n" id="sSoon">–</span><span class="l">수정일 예정 (오늘 포함)</span></button>
+    <button class="stat o" data-f="done" type="button" aria-pressed="false"><span class="n" id="sDone">–</span><span class="l">삭제 처리 완료</span></button>
+  </div>
+
+  <div class="split">
+  <nav class="teams" id="teams" aria-label="부서 선택"></nav>
+  <div class="main">
+  <div class="toolbar">
+    <input id="q" type="search" placeholder="이름 또는 전화번호 검색 (전체 부서에서 찾아요)">
+    <select id="kindFilter" aria-label="구분"><option value="">전체 구분</option></select>
+  </div>
+
+  <div class="teamhead"><h2 id="teamTitle"></h2><span class="note" id="teamCount"></span></div>
+  <div class="ledger">
+    <table>
+      <thead><tr><th>구분</th><th>성명</th><th>전화번호</th><th>등록일</th><th>수정일</th><th class="z">영도매장</th><th class="z">해썹외부</th><th class="z">해썹내부</th><th class="z">위생전실3</th><th class="z">직원식당</th><th>상태</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div class="empty" id="empty">불러오는 중…</div>
+  </div>
+  <p class="note" id="note">행을 누르면 수정할 수 있어요. 구역 칸: <span class="zc o">O</span> 등록 · <span class="zc pd">대기</span> 지문 등록 전 · <span class="zc al">!</span> 삭제 알림 중 (퇴사 또는 팀·구역 변경) · <span class="zc cl">O</span> 삭제 확인됨</p>
+  </div>
+  </div>
+</div>
+
+<div id="scrim" hidden></div>
+<aside id="sheet" hidden aria-modal="true" role="dialog" aria-labelledby="sheetTitle">
+  <form id="form" novalidate>
+    <h2 id="sheetTitle">등록자 추가</h2>
+    <div id="draftBar" hidden><span id="draftMsg"></span><button type="button" id="draftLoad" class="primary">불러오기</button><button type="button" id="draftDrop">버리기</button></div>
+    <div class="two">
+      <label class="f">부서명<input id="fDept" list="deptList" required autocomplete="off"></label>
+      <label class="f">구분<input id="fKind" list="kindList" autocomplete="off" placeholder="직원"></label>
+    </div>
+    <datalist id="deptList"></datalist><datalist id="kindList"></datalist>
+    <div class="two">
+      <label class="f">성명<input id="fName" required autocomplete="off"></label>
+      <label class="f">전화번호<input id="fPhone" inputmode="tel" placeholder="010-0000-0000" autocomplete="off"></label>
+    </div>
+    <div class="two">
+      <label class="f">등록일<input id="fReg" type="date"></label>
+      <label class="f">수정일<input id="fMod" type="date"></label>
+    </div>
+    <fieldset id="zoneSet"><legend>지문 등록 구역</legend>
+      <p class="note" style="margin:0">체크 = 지문이 있어야 하는 구역. 지문을 빼려면 그 구역의 체크를 <b>해제</b>하고 저장하세요. 삭제 알림판에 올라가요.</p>
+      <label class="newbox"><input type="checkbox" id="fNew"><span>구역별 지문 등록 완료 여부 확인 (신규 입사자, 새로 추가한 구역)</span></label>
+    </fieldset>
+    <div id="chgNote" hidden></div>
+    <div class="hist" id="hist" hidden></div>
+    <p id="err" hidden></p>
+  </form>
+  <div class="actions">
+    <button type="button" id="delBtn" class="danger-text" hidden>기록 삭제</button>
+    <span class="spacer"></span>
+    <button type="button" id="cancelBtn">닫기</button>
+    <button type="button" id="saveBtn" class="primary">저장</button>
+  </div>
+</aside>
+
+<section id="imp" hidden role="dialog" aria-modal="true" aria-labelledby="impTitle">
+  <div class="ihead">
+    <h2 id="impTitle">엑셀에서 가져오기</h2>
+    <div class="sum" id="impSum"></div>
+    <label class="newbox"><input type="checkbox" id="impNew" checked><span>새로 추가되는 사람은 ‘지문 등록 대기’로 표시 (이미 지문을 등록한 명단이면 체크를 해제하세요)</span></label>
+    <p class="note" style="margin:0">머리글: 부서명 · 구분 · 성명 · 전화번호 · 등록일 · 수정일 · 영도매장 · 해썹외부 · 해썹내부 · 위생전실3 · 직원식당 (구역은 O/X). 같은 부서에 같은 이름이 있으면 파일 내용으로 갱신하고, 이미 누른 ‘삭제 확인’은 유지합니다. 파일을 저장한 뒤에 앱에서 고친 사람은 덮어쓰지 않고 건너뜁니다.</p>
+  </div>
+  <div class="ibody"><table><thead><tr><th>구분</th><th>부서</th><th>성명</th><th>전화번호</th><th>등록일</th><th>수정일</th><th>구역</th></tr></thead><tbody id="impBody"></tbody></table></div>
+  <div class="actions">
+    <span class="note" id="impProg"></span><span class="spacer"></span>
+    <button type="button" id="impCancel">취소</button>
+    <button type="button" id="impGo" class="primary">가져오기</button>
+  </div>
+</section>
+<div id="auth" hidden>
+  <div class="authcard">
+    <div class="eyebrow">S1 출입통제 · 영도</div>
+    <h1 class="authh">영도 에스원지문등록관리</h1>
+    <div class="tabs" role="tablist">
+      <button type="button" id="tabLogin" role="tab" aria-selected="true">로그인</button>
+      <button type="button" id="tabSignup" role="tab" aria-selected="false">가입 신청</button>
+    </div>
+    <form id="loginForm" class="authform" novalidate>
+      <label class="f">아이디<input id="lId" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
+      <label class="f">비밀번호<input id="lPw" type="password" autocomplete="current-password"></label>
+      <button class="primary" type="submit" id="lBtn">로그인</button>
+    </form>
+    <form id="signupForm" class="authform" hidden novalidate>
+      <div class="two">
+        <label class="f">아이디<input id="sId" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="영문·숫자 4자 이상"></label>
+        <label class="f">이름<input id="sName" autocomplete="name"></label>
+      </div>
+      <div class="two">
+        <label class="f">비밀번호<input id="sPw" type="password" autocomplete="new-password" placeholder="8자 이상"></label>
+        <label class="f">비밀번호 확인<input id="sPw2" type="password" autocomplete="new-password"></label>
+      </div>
+      <div class="two">
+        <label class="f">소속 부서<input id="sDept" autocomplete="organization"></label>
+        <label class="f">연락처<input id="sPhone" inputmode="tel" placeholder="010-0000-0000"></label>
+      </div>
+      <p class="note" style="margin:0">가입 신청 후 관리자가 승인하면 로그인할 수 있어요.</p>
+      <button class="primary" type="submit" id="sBtn">가입 신청</button>
+    </form>
+    <p id="authMsg" class="authmsg" hidden></p>
+  </div>
+</div>
+
+<section id="usersDlg" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="usersTitle">
+  <div class="mhead">
+    <h2 id="usersTitle">사용자 관리</h2>
+    <button type="button" id="usersClose">닫기</button>
+  </div>
+  <div class="mbody">
+    <h3>승인 대기 <span class="note" id="pendCount"></span></h3>
+    <div class="tblwrap"><table class="utbl"><thead><tr><th>아이디</th><th>이름</th><th>소속 부서</th><th>연락처</th><th>신청일</th><th>처리</th></tr></thead><tbody id="pendBody"></tbody></table></div>
+    <h3>전체 사용자</h3>
+    <div class="tblwrap"><table class="utbl"><thead><tr><th>아이디</th><th>이름</th><th>소속 부서</th><th>권한</th><th>상태</th><th>마지막 로그인</th><th>처리</th></tr></thead><tbody id="userBody"></tbody></table></div>
+    <p class="note">권한: <b>관리자</b> 사용자 승인·관리 + 편집 · <b>편집</b> 명단 등록·수정 · <b>보기</b> 조회만</p>
+    <h3>비밀번호 초기화</h3>
+    <div class="row3">
+      <select id="rpUser" aria-label="사용자"></select>
+      <input id="rpPw" type="text" placeholder="임시 비밀번호 (8자 이상)" autocomplete="off">
+      <button type="button" id="rpBtn">초기화</button>
+    </div>
+    <h3>기존 데이터 이전</h3>
+    <p class="note" style="margin:0">claude.ai 아티팩트의 ‘이전용 백업 받기’로 받은 JSON 파일을 올리면 명단을 그대로 옮겨요. 같은 ID가 있으면 파일 내용으로 덮어써요.</p>
+    <div class="row3">
+      <input id="migIn" type="file" accept=".json,application/json">
+      <button type="button" id="migBtn" class="primary" disabled>이전하기</button>
+    </div>
+    <p class="note" id="migMsg"></p>
+    <p id="uMsg" class="err" hidden></p>
+  </div>
+</section>
+
+<section id="pwDlg" class="modal small" hidden role="dialog" aria-modal="true" aria-labelledby="pwTitle">
+  <div class="mhead"><h2 id="pwTitle">비밀번호 변경</h2><button type="button" id="pwClose">닫기</button></div>
+  <form class="mbody" id="pwForm" novalidate>
+    <label class="f">지금 비밀번호<input id="pOld" type="password" autocomplete="current-password"></label>
+    <label class="f">새 비밀번호<input id="pNew" type="password" autocomplete="new-password" placeholder="8자 이상"></label>
+    <label class="f">새 비밀번호 확인<input id="pNew2" type="password" autocomplete="new-password"></label>
+    <p id="pMsg" class="err" hidden></p>
+    <button type="submit" class="primary" id="pBtn">변경</button>
+  </form>
+</section>
+<div id="toast" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="config.js"></script>
+
+<script>
+const DEPTS=["바리스타팀","구매자재팀","식품안전팀","품질개발팀","제품생산(가공)팀[완제]","제품생산(가공)팀[반제]","제품생산(원두)팀","출고팀","로스팅팀","푸드랩팀","관리팀","생두사업부","기획팀","단기인력"];
+const KINDS=["직원","파트타이머","당근"];
+const ZONES=[["yeongdo","영도매장"],["haccpOut","해썹외부"],["haccpIn","해썹내부"],["sanitary3","위생전실3"],["cafeteria","직원식당"]];
+const COL="members";
+const $=id=>document.getElementById(id);
+let team=null; try{team=localStorage.getItem("s1team")}catch(e){}
+let db=null, canWrite=true, people=[], filter="all", editing=null, delArmed=false;
+
+function todayStr(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function daysUntil(s){const a=new Date(todayStr()+"T00:00:00"),b=new Date(s+"T00:00:00");return Math.round((b-a)/864e5)}
+function fmt(s){return s?s.slice(2).replaceAll("-","."):"—"}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function toast(m){const t=$("toast");t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2200)}
+
+/* 알림 규칙: 수정일 다음 날(오늘 > 수정일)부터, 등록(O)된 구역마다, '삭제 확인'을 누르기 전까지 */
+/* 신규 입사자: enrolled 객체가 있으면 구역별 지문 등록 여부를 추적 (없으면 기존 인원 = 등록된 것으로 간주) */
+const tracking=p=>!!p.enrolled&&typeof p.enrolled==="object";
+const pastMod=p=>!!(p.modDate&&todayStr()>p.modDate);
+function isIn(p,z){return !!p.zones?.[z]&&(!tracking(p)||!!p.enrolled[z])}
+function needEnroll(p,z){return tracking(p)&&!!p.zones?.[z]&&!p.enrolled[z]&&!pastMod(p)}
+function alarmOn(p,z){return pastMod(p)&&isIn(p,z)&&!p.cleared?.[z]}
+/* 팀·구역 변경: 등록돼 있던 구역을 빼면 removeReq[구역]=요청 시각, '삭제 확인'을 누르면 removeDone[구역]=처리 시각 */
+function removeOn(p,z){const r=p.removeReq?.[z];return !!r&&!(p.removeDone?.[z]&&p.removeDone[z]>=r)}
+function deleteOn(p,z){return alarmOn(p,z)||removeOn(p,z)}
+function status(p){
+  if(ZONES.some(([z])=>removeOn(p,z))) return "due";
+  if(pastMod(p)) return ZONES.some(([z])=>alarmOn(p,z)) ? "due" : "done";
+  if(ZONES.some(([z])=>needEnroll(p,z))) return "new";
+  return p.modDate ? "soon" : "active";
+}
+
+function lastMove(p){const h=p.history;return Array.isArray(h)&&h.length?h[h.length-1]:null}
+function needEnrollAny(p,z){return tracking(p)&&!!p.zones?.[z]&&!p.enrolled[z]}
+/* 기존 인원의 구역을 바꿀 때: 빠진 구역 → 삭제 요청, 새 구역 → 등록 대기 */
+function diffZones(old,zones){
+  const removed=[],added=[];
+  for(const [z] of ZONES){
+    if(!old.zones?.[z]&&zones[z]&&!removeOn(old,z)) added.push(z);
+    if(old.zones?.[z]&&!zones[z]&&isIn(old,z)&&!old.cleared?.[z]) removed.push(z);
+  }
+  return {removed,added};
+}
+function applyChange(old,next,{nowIso,today}){
+  const {removed,added}=diffZones(old,next.zones);
+  const removeReq={...(old.removeReq||{})}, removeDone={...(old.removeDone||{})};
+  for(const z of removed) removeReq[z]=nowIso;
+  for(const [z] of ZONES) if(next.zones[z]&&removeOn(old,z)){delete removeReq[z];delete removeDone[z]} // 지울 예정이던 구역을 다시 넣으면 지문이 그대로 있으니 요청 취소
+  let enrolled=next.enrolled!==undefined?next.enrolled:(tracking(old)?{...old.enrolled}:null);
+  if(added.length&&!enrolled){enrolled={};for(const [z] of ZONES) if(old.zones?.[z]&&isIn(old,z)) enrolled[z]=old.regDate||today}
+  if(enrolled){for(const z of removed) delete enrolled[z]; for(const z of added) if(next.enrolledKeep?.[z]!==true) delete enrolled[z];
+    for(const [z] of ZONES) if(next.zones[z]&&removeOn(old,z)) enrolled[z]=enrolled[z]||old.regDate||today}
+  const history=Array.isArray(old.history)?[...old.history]:[];
+  if(removed.length||added.length||old.dept!==next.dept) history.push({at:today,from:old.dept,to:next.dept,added,removed});
+  return {removeReq,removeDone,enrolled,history:history.slice(-20),removed,added};
+}
+
+function render(){
+  const t=todayStr();
+  $("today").textContent="오늘 "+t.replaceAll("-",".");
+  const withS=people.map(p=>({...p,_s:status(p)}));
+
+  /* 알림판 */
+  const sortKey=(p,z)=>removeOn(p,z)?p.removeReq[z].slice(0,10):p.modDate;
+  $("board").innerHTML=ZONES.map(([z,label])=>{
+    const list=people.filter(p=>deleteOn(p,z)).sort((a,b)=>sortKey(a,z).localeCompare(sortKey(b,z)));
+    const items=list.map(p=>{
+      let sub;
+      if(removeOn(p,z)){const h=lastMove(p);sub=`${esc(p.dept)} · <span class="tagx">${h?.from&&h.from!==p.dept?`팀 변경 (${esc(h.from)}에서)`:"구역 변경"}</span> · ${fmt(p.removeReq[z].slice(0,10))} 요청`}
+      else{const n=-daysUntil(p.modDate);sub=`${esc(p.dept)} · 수정일 ${fmt(p.modDate)} · ${n-1?`${n}일째`:"오늘부터"}`}
+      return `<li><span class="who"><b>${esc(p.name)}</b><span>${sub}</span></span><button type="button" data-clear="${p.id}" data-z="${z}" ${canWrite?"":"disabled"}>삭제 확인</button></li>`}).join("");
+    return `<div class="site${list.length?" hot":""}"><div class="site-h"><span class="lamp"></span><b>${label}</b><span class="cnt">${list.length}</span></div>${list.length?`<ul>${items}</ul>`:`<div class="calm">${db?"지울 지문이 없어요.":"연결 중…"}</div>`}</div>`;
+  }).join("");
+
+  /* 신규 등록 대기판 */
+  const anyNew=people.some(p=>ZONES.some(([z])=>needEnroll(p,z)));
+  $("newBoard").hidden=!anyNew; $("newCalm").hidden=anyNew||!db;
+  $("newBoard").innerHTML=!anyNew?"":ZONES.map(([z,label])=>{
+    const list=people.filter(p=>needEnroll(p,z)).sort((a,b)=>(a.regDate||"9").localeCompare(b.regDate||"9"));
+    const items=list.map(p=>`<li><span class="who"><b>${esc(p.name)}</b><span>${esc(p.dept)}${lastMove(p)?.added?.includes(z)?` · <span class="tagx">${lastMove(p).from&&lastMove(p).from!==p.dept?"팀 변경":"구역 추가"}</span>`:(p.kind?` · ${esc(p.kind)}`:"")}${p.regDate&&!lastMove(p)?.added?.includes(z)?` · 등록일 ${fmt(p.regDate)}`:""}</span></span><button type="button" data-enroll="${p.id}" data-z="${z}" ${canWrite?"":"disabled"}>등록 완료</button></li>`).join("");
+    return `<div class="site${list.length?" need":""}"><div class="site-h"><span class="lamp"></span><b>${label}</b><span class="cnt">${list.length}</span></div>${list.length?`<ul>${items}</ul>`:`<div class="calm">대기 없음</div>`}</div>`;
+  }).join("");
+
+  const dueN=withS.filter(p=>p._s==="due").length;
+  $("dlBtn").textContent=`알림 명단 엑셀 다운로드 (${dueN}명)`; $("dlBtn").disabled=!dueN;
+  const soon=withS.filter(p=>p._s==="soon"&&daysUntil(p.modDate)<=7).sort((a,b)=>a.modDate.localeCompare(b.modDate));
+  $("soon").hidden=!soon.length;
+  $("soon").textContent="곧 알림 시작: "+soon.map(p=>`${p.name} (수정일 ${fmt(p.modDate)} → ${daysUntil(p.modDate)+1===1?"내일":`${daysUntil(p.modDate)+1}일 후`} 알림)`).join(", ");
+
+  $("sAll").textContent=withS.filter(p=>p._s!=="done").length;
+  $("sNew").textContent=withS.filter(p=>p._s==="new").length;
+  $("sDue").textContent=withS.filter(p=>p._s==="due").length;
+  $("sSoon").textContent=withS.filter(p=>p._s==="soon").length;
+  $("sDone").textContent=withS.filter(p=>p._s==="done").length;
+  document.querySelectorAll(".stat").forEach(b=>b.setAttribute("aria-pressed",b.dataset.f===filter));
+
+  const depts=[...DEPTS.filter(d=>withS.some(p=>p.dept===d)),...[...new Set(withS.map(p=>p.dept))].filter(d=>d&&!DEPTS.includes(d)).sort()];
+  if(depts.length&&team!=="__all"&&!depts.includes(team)) team=depts[0];
+  const qOn=!!$("q").value.trim();
+  const tab=(key,label,list)=>{const act=list.filter(p=>p._s!=="done").length, al=list.filter(p=>p._s==="due").length, nw=list.filter(p=>p._s==="new").length;
+    return `<button type="button" class="team${key==="__all"?" all":""}" data-team="${esc(key)}" aria-pressed="${!qOn&&team===key}"><span class="tn">${esc(label)}</span><span class="c">${act}</span>${nw?`<span class="nw" title="지문 등록 대기">${nw}</span>`:""}${al?`<span class="al" title="알림 켜진 인원">${al}</span>`:""}</button>`};
+  $("teams").innerHTML='<div class="lbl">부서</div>'+depts.map(d=>tab(d,d,withS.filter(p=>p.dept===d))).join("")+(depts.length?tab("__all","전체 보기",withS):"");
+  const q=$("q").value.trim().toLowerCase(), df=q?"":(team==="__all"?"":team), kf=$("kindFilter").value;
+  const rows=withS.filter(p=>{
+    if(filter==="all"&&p._s==="done") return false;
+    if(filter!=="all"&&p._s!==filter) return false;
+    if(df&&p.dept!==df) return false;
+    if(kf&&p.kind!==kf) return false;
+    if(q&&!(`${p.name} ${p.phone}`.toLowerCase().includes(q))) return false;
+    return true});
+  const order=[...DEPTS,...[...new Set(rows.map(r=>r.dept))].filter(d=>!DEPTS.includes(d)).sort()];
+  let html="";
+  for(const d of order){
+    const g=rows.filter(r=>r.dept===d).sort((a,b)=>(KINDS.indexOf(a.kind)-KINDS.indexOf(b.kind))||(a.row??1e9)-(b.row??1e9)||(a.name||"").localeCompare(b.name||"","ko"));
+    if(!g.length) continue;
+    if(!df) html+=`<tr class="dept"><td colspan="11">${esc(d)} · ${g.length}명</td></tr>`;
+    for(const p of g){
+      const zc=ZONES.map(([z])=>{
+        if(removeOn(p,z)) return `<td class="z"><span class="zc al" title="팀·구역 변경 — 지문 삭제 필요">!</span></td>`;
+        if(!p.zones?.[z]) return `<td class="z"><span class="zc x">X</span></td>`;
+        if(alarmOn(p,z)) return `<td class="z"><span class="zc al" title="삭제 알림 중">!</span></td>`;
+        if(p.cleared?.[z]) return `<td class="z"><span class="zc cl" title="${fmt(p.cleared[z])} 삭제 확인">O</span></td>`;
+        if(needEnroll(p,z)) return `<td class="z"><span class="zc pd" title="지문 등록 전">대기</span></td>`;
+        if(!isIn(p,z)) return `<td class="z"><span class="zc x" title="지문 등록 안 함">–</span></td>`;
+        if(tracking(p)&&p.enrolled[z]) return `<td class="z"><span class="zc o" title="${fmt(p.enrolled[z])} 지문 등록">O</span></td>`;
+        return `<td class="z"><span class="zc o">O</span></td>`}).join("");
+      const n=p.modDate?daysUntil(p.modDate):0;
+      const pill={active:'<span class="pill p-active">재직</span>',soon:`<span class="pill p-soon">${n===0?"오늘 수정일":`수정일 D-${n}`}</span>`,due:'<span class="pill p-due">지문 삭제 필요</span>',new:'<span class="pill p-new">지문 등록 대기</span>',done:'<span class="pill p-done">처리 완료</span>'}[p._s];
+      html+=`<tr class="row${p._s==="done"?" gone":""}" data-id="${p.id}" tabindex="0"><td class="kind">${esc(p.kind)||"—"}</td><td><b>${esc(p.name)}</b>${lastMove(p)&&ZONES.some(([z])=>removeOn(p,z)||(lastMove(p).added||[]).includes(z)&&needEnrollAny(p,z))?'<span class="tagx">변경 중</span>':""}</td><td class="num">${esc(p.phone)||"—"}</td><td class="num">${fmt(p.regDate)}</td><td class="num">${fmt(p.modDate)}</td>${zc}<td>${pill}</td></tr>`;
+    }
+  }
+  $("teamTitle").textContent=q?`검색 결과 · 전체 부서`:(team==="__all"?"전체 부서":(team||""));
+  $("teamCount").textContent=`${rows.length}명 표시`;
+  $("tbody").innerHTML=html;
+  $("empty").hidden=!!html;
+  if(!html) $("empty").textContent=people.length?"조건에 맞는 등록자가 없어요.":(db?"아직 등록자가 없어요. ‘엑셀로 가져오기’나 ‘+ 등록자 추가’로 입력하세요.":"로그인하면 명단이 보여요.");
+}
+
+function fillLists(){
+  const depts=[...new Set([...DEPTS,...people.map(p=>p.dept).filter(Boolean)])];
+  const kinds=[...new Set([...KINDS,...people.map(p=>p.kind).filter(Boolean)])];
+  $("deptList").innerHTML=depts.map(d=>`<option value="${esc(d)}">`).join("");
+  $("kindList").innerHTML=kinds.map(d=>`<option value="${esc(d)}">`).join("");
+  const ck=$("kindFilter").value;
+  $("kindFilter").innerHTML='<option value="">전체 구분</option>'+kinds.map(d=>`<option${d===ck?" selected":""}>${esc(d)}</option>`).join("");
+}
+
+$("zoneSet").insertAdjacentHTML("beforeend",ZONES.map(([z,l])=>`<div class="zrow"><label class="chk"><input type="checkbox" id="z_${z}">${l}</label><label class="clr" id="e_${z}_w"><input type="checkbox" id="e_${z}">등록 완료</label><label class="clr" id="c_${z}_w"><input type="checkbox" id="c_${z}">퇴사 삭제 확인</label><span class="tagx" id="r_${z}" hidden>삭제 요청 중</span></div>`).join(""));
+
+function openSheet(p){
+  editing=p||null; delArmed=false;
+  $("sheetTitle").textContent=p?"등록자 수정":"등록자 추가";
+  newTouched=false; resetClose();
+  baseForm=personForm(p); writeForm(baseForm);
+  ZONES.forEach(([z])=>{$("c_"+z+"_w").hidden=!(p&&p.modDate);$("r_"+z).hidden=!(p&&removeOn(p,z))});
+  syncNew(); updChg();
+  const dr=loadDraft(draftKey());
+  $("draftBar").hidden=!(dr&&JSON.stringify(dr.form)!==JSON.stringify(baseForm));
+  if(!$("draftBar").hidden){const d=new Date(dr.at);$("draftMsg").textContent=`저장하지 않은 작성 내용이 있어요 (${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")})`}
+  const h=Array.isArray(p?.history)?p.history:[];
+  $("hist").hidden=!h.length;
+  $("hist").innerHTML=h.length?'<b>변경 이력</b>'+h.slice(-5).reverse().map(x=>`<span>${fmt(x.at)} · ${x.from!==x.to?`${esc(x.from)} → ${esc(x.to)}`:"구역 변경"}${x.removed?.length?` · 삭제 ${x.removed.map(zl).join(", ")}`:""}${x.added?.length?` · 추가 ${x.added.map(zl).join(", ")}`:""}</span>`).join(""):"";
+  $("delBtn").hidden=!p||!canWrite; $("delBtn").textContent="기록 삭제";
+  $("saveBtn").disabled=!canWrite; $("err").hidden=true;
+  $("scrim").hidden=false;$("sheet").hidden=false;$("fName").focus();
+}
+/* ---------- 편집 창 보호: 바뀐 내용 감지 · 임시 저장 · 닫기 확인 ---------- */
+const FIELDS=["fDept","fKind","fName","fPhone","fReg","fMod","fNew",...ZONES.flatMap(([z])=>["z_"+z,"e_"+z,"c_"+z])];
+let baseForm=null, newTouched=false, closeArmed=false;
+function personForm(p){
+  const v={fDept:p?.dept||"",fKind:p?.kind||"",fName:p?.name||"",fPhone:p?.phone||"",fReg:p?.regDate||"",fMod:p?.modDate||"",fNew:p?tracking(p):true};
+  ZONES.forEach(([z])=>{v["z_"+z]=!!p?.zones?.[z];v["e_"+z]=!!(p&&tracking(p)&&p.enrolled[z]);v["c_"+z]=!!p?.cleared?.[z]});
+  return Object.fromEntries(FIELDS.map(k=>[k,v[k]]));
+}
+function readForm(){return Object.fromEntries(FIELDS.map(k=>{const el=$(k);return [k,el.type==="checkbox"?el.checked:el.value]}))}
+function writeForm(o){FIELDS.forEach(k=>{const el=$(k);if(el.type==="checkbox")el.checked=!!o[k];else el.value=o[k]??""})}
+const sheetOpen=()=>!$("sheet").hidden;
+const isDirty=()=>sheetOpen()&&!!baseForm&&JSON.stringify(readForm())!==JSON.stringify(baseForm);
+const draftKey=()=>"s1draft:"+(editing?.id||"new");
+function loadDraft(k){try{const d=JSON.parse(localStorage.getItem(k)||"null");return d&&d.form?d:null}catch(e){return null}}
+function saveDraft(){if(!sheetOpen())return;try{if(isDirty())localStorage.setItem(draftKey(),JSON.stringify({form:readForm(),at:Date.now()}));else localStorage.removeItem(draftKey())}catch(e){}}
+function dropDraft(k){try{localStorage.removeItem(k||draftKey())}catch(e){}}
+function resetClose(){closeArmed=false;$("cancelBtn").textContent="닫기";$("cancelBtn").classList.remove("danger-text")}
+function nudge(msg){toast(msg);const s=$("sheet");s.classList.remove("shake");void s.offsetWidth;s.classList.add("shake")}
+function requestClose(){
+  if(!isDirty()){dropDraft();closeSheet();return}
+  if(!closeArmed){closeArmed=true;$("cancelBtn").textContent="저장 안 하고 닫기";$("cancelBtn").classList.add("danger-text");nudge("저장하지 않은 내용이 있어요. 한 번 더 누르면 버리고 닫아요");return}
+  dropDraft();closeSheet();
+}
+$("form").addEventListener("input",()=>{resetClose();saveDraft()});
+$("form").addEventListener("change",()=>{resetClose();saveDraft()});
+$("draftLoad").onclick=()=>{const d=loadDraft(draftKey());if(d){writeForm(d.form);syncNew();updChg()}$("draftBar").hidden=true;toast("작성 중이던 내용을 불러왔어요")};
+$("draftDrop").onclick=()=>{dropDraft();$("draftBar").hidden=true};
+const zl=z=>(ZONES.find(([k])=>k===z)||[,z])[1];
+function formZones(){return Object.fromEntries(ZONES.map(([z])=>[z,$("z_"+z).checked]))}
+function updChg(){
+  const n=$("chgNote");
+  if(!editing){n.hidden=true;return}
+  const fz=formZones();
+  const {removed,added}=diffZones(editing,fz);
+  const undo=ZONES.filter(([z])=>fz[z]&&removeOn(editing,z)).map(([z])=>z);
+  const dept=$("fDept").value.trim(), moved=dept&&dept!==editing.dept;
+  const lines=[];
+  if(moved) lines.push(`<span><b>팀 변경</b> ${esc(editing.dept)} → ${esc(dept)}</span>`);
+  if(removed.length) lines.push(`<span><b>지문 삭제 요청</b> ${removed.map(zl).join(", ")} — 저장하면 삭제 알림판에 올라가요</span>`);
+  if(undo.length) lines.push(`<span><b>삭제 요청 취소</b> ${undo.map(zl).join(", ")} — 다시 체크해서 지문을 유지해요. 지우려면 체크를 해제하세요</span>`);
+  if(added.length) lines.push(`<span><b>지문 등록 대기</b> ${added.map(zl).join(", ")} — 저장하면 등록 대기판에 올라가요</span>`);
+  if(moved&&!removed.length&&!added.length) lines.push('<span>팀에 맞게 구역 체크를 바꾸면, 빠진 구역은 삭제 요청으로, 새 구역은 등록 대기로 올라가요.</span>');
+  n.innerHTML=lines.join(""); n.hidden=!lines.length;
+  if(added.length&&!$("fNew").checked&&!newTouched){$("fNew").checked=true;ZONES.forEach(([z])=>{$("e_"+z).checked=!!(editing.zones?.[z]&&isIn(editing,z))});syncNew()}
+}
+ZONES.forEach(([z])=>{$("z_"+z).addEventListener("change",updChg)});
+$("fDept").addEventListener("input",updChg);
+function syncNew(){ZONES.forEach(([z])=>{$("e_"+z+"_w").hidden=!$("fNew").checked})}
+$("fNew").onchange=()=>{newTouched=true;syncNew()};
+function closeSheet(){$("scrim").hidden=true;$("sheet").hidden=true;editing=null;baseForm=null;resetClose();$("draftBar").hidden=true}
+
+async function save(){
+  let merged=false;
+  if(editing){
+    const latest=people.find(x=>x.id===editing.id);
+    if(!latest){$("err").textContent="다른 곳에서 이 기록이 삭제됐어요. 작성 내용은 임시 저장돼 있어요.";$("err").hidden=false;return}
+    if(latest!==editing&&(latest.updatedAt||"")!==(editing.updatedAt||"")){
+      // 창을 연 뒤 다른 곳(다른 사람, 알림판 버튼)에서 바뀐 칸은 최신 값으로, 내가 고친 칸은 내 값으로 합친다
+      const cur=readForm(), lf=personForm(latest), mix={};
+      for(const k of FIELDS) mix[k]=cur[k]===baseForm[k]?lf[k]:cur[k];
+      editing=latest; baseForm=lf; writeForm(mix); syncNew(); merged=true;
+    }
+  }
+  const name=$("fName").value.trim(), dept=$("fDept").value.trim();
+  if(!name||!dept){$("err").textContent="부서명과 성명을 입력하세요.";$("err").hidden=false;return}
+  const reg=$("fReg").value, mod=$("fMod").value;
+  if(reg&&mod&&mod<reg){$("err").textContent="수정일이 등록일보다 빠릅니다.";$("err").hidden=false;return}
+  const cleared={};
+  if(editing) ZONES.forEach(([z])=>{if($("c_"+z).checked) cleared[z]=editing.cleared?.[z]||todayStr()});
+  const body={dept,kind:$("fKind").value.trim(),name,phone:$("fPhone").value.trim(),regDate:reg||null,modDate:mod||null,
+    zones:Object.fromEntries(ZONES.map(([z])=>[z,$("z_"+z).checked])),cleared,
+    enrolled:$("fNew").checked?Object.fromEntries(ZONES.filter(([z])=>$("e_"+z).checked).map(([z])=>[z,(editing&&tracking(editing)&&editing.enrolled[z])||todayStr()])):null,
+    updatedAt:new Date().toISOString()};
+  if(editing){
+    const zones=body.zones;
+    if(body.enrolled) for(const z in body.enrolled) if(!zones[z]) delete body.enrolled[z];
+    const ch=applyChange(editing,{dept,zones,enrolled:body.enrolled,enrolledKeep:Object.fromEntries(ZONES.map(([z])=>[z,$("fNew").checked&&$("e_"+z).checked]))},{nowIso:new Date().toISOString(),today:todayStr()});
+    body.enrolled=ch.enrolled; body.removeReq=ch.removeReq; body.removeDone=ch.removeDone; body.history=ch.history;
+    // 삭제 요청이 생긴 구역은 퇴사 '삭제 확인' 기록과 섞이지 않게 정리
+    for(const z of ch.removed) delete body.cleared[z];
+  }
+  if(editing?.row!=null) body.row=editing.row;
+  try{
+    $("saveBtn").disabled=true;
+    const ref=editing?db.collection(COL).doc(editing.id):db.collection(COL).doc();
+    const wasEdit=!!editing, k=draftKey();
+    await ref.set(body); dropDraft(k); closeSheet(); toast(merged?"다른 곳의 변경과 합쳐서 저장했어요":wasEdit?"수정했어요":"등록했어요");
+  }catch(e){fail(e)}finally{$("saveBtn").disabled=!canWrite}
+}
+function fail(e){
+  if(e?.code==="invalid_argument"){canWrite=false;render()}
+  $("err").textContent=e?.code==="invalid_argument"?"수정 권한이 없어요.":"저장하지 못했어요. 잠시 후 다시 시도하세요.";
+  $("err").hidden=false; toast("저장 실패");
+}
+async function clearAlarm(id,z,btn){
+  btn.disabled=true;
+  const p=people.find(x=>x.id===id);
+  const patch=p&&removeOn(p,z)?{removeDone:{[z]:new Date().toISOString()}}:{cleared:{[z]:todayStr()}};
+  try{await db.collection(COL).doc(id).update({...patch,updatedAt:new Date().toISOString()});toast("삭제 확인 — 알림을 껐어요")}
+  catch(e){btn.disabled=false;toast(e?.code==="invalid_argument"?"수정 권한이 없어요":"기록하지 못했어요. 다시 눌러 주세요")}
+}
+
+$("addBtn").onclick=()=>openSheet();
+$("cancelBtn").onclick=requestClose;
+$("scrim").onclick=()=>{if(!$("imp").hidden)closeImport();else if(isDirty())nudge("편집 중이에요. ‘저장’ 또는 ‘닫기’를 눌러 주세요");else closeSheet()};
+$("saveBtn").onclick=save;
+$("form").addEventListener("submit",e=>{e.preventDefault();save()});
+$("delBtn").onclick=async()=>{
+  if(!delArmed){delArmed=true;$("delBtn").textContent="한 번 더 누르면 삭제";return}
+  try{const k=draftKey();await db.collection(COL).doc(editing.id).delete();dropDraft(k);closeSheet();toast("기록을 삭제했어요")}catch(e){fail(e)}
+};
+document.addEventListener("keydown",e=>{if(e.key!=="Escape"||e.isComposing)return;
+  if(!$("imp").hidden){closeImport();return}
+  if(!sheetOpen())return;
+  // 입력칸 안의 Esc는 자동완성 목록·달력·한글 입력을 닫는 용도라 창을 닫지 않는다
+  if(e.target.closest?.("#sheet input")){e.target.blur();return}
+  if(isDirty())nudge("편집 중이에요. ‘저장’ 또는 ‘닫기’를 눌러 주세요");else closeSheet()});
+/* ---------- 뒤로가기 보호: 페이지 안에 한 칸짜리 방어 기록을 두고, 뒤로가기는 먼저 여기서 받는다 ---------- */
+let guardOn=false, lastBack=0;
+function armGuard(){if(guardOn)return;try{history.pushState({s1guard:1},"");guardOn=true}catch(e){}}
+["pointerdown","keydown"].forEach(t=>document.addEventListener(t,armGuard,true));
+window.addEventListener("popstate",()=>{
+  guardOn=false;
+  if(!$("imp").hidden){if(!importing)closeImport();armGuard();return}
+  if(sheetOpen()){
+    if(isDirty()){saveDraft();nudge("편집 중이에요. ‘저장’ 또는 ‘닫기’를 눌러 주세요");armGuard()}
+    else{closeSheet();armGuard()}
+    return}
+  const now=Date.now();
+  if(now-lastBack<3000){history.back();return}
+  lastBack=now; toast("뒤로가기를 한 번 더 누르면 페이지를 나가요"); armGuard();
+});
+window.addEventListener("beforeunload",e=>{if(isDirty()){saveDraft();e.preventDefault();e.returnValue=""}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)saveDraft()});
+$("newBoard").onclick=async e=>{const b=e.target.closest("[data-enroll]");if(!b)return;b.disabled=true;
+  try{await db.collection(COL).doc(b.dataset.enroll).update({enrolled:{[b.dataset.z]:todayStr()},updatedAt:new Date().toISOString()});toast("지문 등록 완료로 표시했어요")}
+  catch(err){b.disabled=false;toast(err?.code==="invalid_argument"?"수정 권한이 없어요":"기록하지 못했어요. 다시 눌러 주세요")}};
+$("board").onclick=e=>{const b=e.target.closest("[data-clear]");if(b)clearAlarm(b.dataset.clear,b.dataset.z,b)};
+$("stats").onclick=e=>{const b=e.target.closest(".stat");if(b){filter=b.dataset.f;render()}};
+$("q").oninput=render;
+$("teams").onclick=e=>{const b=e.target.closest("[data-team]");if(!b)return;team=b.dataset.team;$("q").value="";try{localStorage.setItem("s1team",team)}catch(err){}render()}; $("kindFilter").onchange=render;
+$("tbody").onclick=e=>{const r=e.target.closest("tr.row");if(r)openSheet(people.find(p=>p.id===r.dataset.id))};
+$("tbody").onkeydown=e=>{if(e.key==="Enter"){const r=e.target.closest("tr.row");if(r)openSheet(people.find(p=>p.id===r.dataset.id))}};
+
+/* ---------- 엑셀 가져오기 ---------- */
+let impRows=[], importing=false;
+const HEAD={부서명:"dept",부서:"dept",구분:"kind",성명:"name",이름:"name",전화번호:"phone",연락처:"phone",
+  등록일:"regDate",입사일:"regDate",수정일:"modDate",퇴사일:"modDate",
+  영도매장:"z_yeongdo",매장외부:"z_yeongdo",해썹외부:"z_haccpOut",해썹내부:"z_haccpIn",직원식당:"z_cafeteria",위생전실3:"z_sanitary3",위생전실:"z_sanitary3"};
+function normHead(h){return String(h??"").replace(/\s|\(.*?\)/g,"")}
+function parseDate(v){
+  if(v==null||String(v).trim()==="") return null;
+  if(typeof v==="number"&&window.XLSX){const d=XLSX.SSF.parse_date_code(v);if(d&&d.y)return `${d.y}-${String(d.m).padStart(2,"0")}-${String(d.d).padStart(2,"0")}`}
+  const m=String(v).trim().match(/^(\d{2}|\d{4})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})/);
+  if(!m) return undefined;
+  const y=m[1].length===2?2000+ +m[1]:+m[1];
+  return `${y}-${m[2].padStart(2,"0")}-${m[3].padStart(2,"0")}`;
+}
+function yes(v){return /^(o|ㅇ|y|yes|v|✓|✔|1|true|등록)$/i.test(String(v??"").trim())}
+const keyOf=p=>`${p.name}|${p.dept}`;
+function same(a,b){return a.kind===b.kind&&a.phone===b.phone&&a.regDate===b.regDate&&a.modDate===b.modDate&&ZONES.every(([z])=>!!a.zones?.[z]===!!b.zones?.[z])}
+
+function buildImport(aoa,fileTime){
+  const hi=aoa.findIndex(r=>r.some(c=>["성명","이름"].includes(normHead(c))));
+  if(hi<0) throw new Error("머리글에서 ‘성명’ 열을 찾지 못했어요.");
+  const cols=aoa[hi].map(h=>HEAD[normHead(h)]||null);
+  const byKey=new Map(people.map(p=>[keyOf(p),p]));
+  let lastDept="", seen=new Set(), out=[];
+  for(let i=hi+1;i<aoa.length;i++){
+    const r={}; cols.forEach((k,j)=>{if(k)r[k]=aoa[i][j]});
+    const rawDept=String(r.dept??"").trim(); const dept=rawDept||lastDept; if(rawDept) lastDept=rawDept;
+    const name=String(r.name??"").trim(); if(!name) continue;
+    const row={line:i+1,row:i+1,dept,kind:String(r.kind??"").trim(),name,phone:String(r.phone??"").trim(),regDate:parseDate(r.regDate),modDate:parseDate(r.modDate),
+      zones:Object.fromEntries(ZONES.map(([z])=>[z,yes(r["z_"+z])]))};
+    if(!dept){row.kind_="skip";row.why="부서 없음"}
+    else if(row.regDate===undefined||row.modDate===undefined){row.kind_="skip";row.why="날짜 형식 확인 (예: 26.09.30)"}
+    else if(seen.has(keyOf(row))){row.kind_="skip";row.why="파일 안에서 중복"}
+    else{seen.add(keyOf(row));let ex=byKey.get(keyOf(row));
+      if(!ex&&row.dept==="제품생산(가공)팀"){ex=byKey.get(row.name+"|제품생산(가공)팀[반제]")||byKey.get(row.name+"|제품생산(가공)팀[완제]");row.dept=ex?ex.dept:"제품생산(가공)팀[완제]"}row.target=ex;row.kind_=ex?(same(ex,row)?"same":"upd"):"new";
+      if(row.kind_==="upd"&&fileTime&&ex.updatedAt&&Date.parse(ex.updatedAt)>fileTime){row.kind_="skip";row.why="앱에서 파일보다 나중에 수정돼 건너뜀"}}
+    out.push(row);
+  }
+  return out;
+}
+function showImport(rows){
+  impRows=rows;
+  const c=k=>rows.filter(r=>r.kind_===k).length;
+  $("impSum").innerHTML=`<span><b>${c("new")}</b>명 새로 추가</span><span><b>${c("upd")}</b>명 변경</span><span><b>${c("same")}</b>명 변경 없음</span>${c("skip")?`<span><b>${c("skip")}</b>행 건너뜀</span>`:""}`;
+  const lbl={new:"추가",upd:"변경",same:"그대로",skip:"건너뜀"};
+  const ord={upd:0,new:1,skip:2,same:3};
+  $("impBody").innerHTML=[...rows].sort((a,b)=>ord[a.kind_]-ord[b.kind_]||a.line-b.line).map(r=>`<tr class="${r.kind_==="skip"?"skip":""}"><td><span class="tag t-${r.kind_}">${lbl[r.kind_]}</span>${r.why?` <span class="note">${r.line}행 · ${r.why}</span>`:""}</td><td>${esc(r.dept)}</td><td><b>${esc(r.name)}</b></td><td class="num">${esc(r.phone)||"—"}</td><td class="num">${fmt(r.regDate)}</td><td class="num">${fmt(r.modDate)}</td><td>${ZONES.filter(([z])=>r.zones[z]).map(([,l])=>l).join(" · ")||"없음"}</td></tr>`).join("")||'<tr><td colspan="7" class="empty">가져올 행이 없어요.</td></tr>';
+  $("impGo").disabled=!rows.some(r=>r.kind_==="new"||r.kind_==="upd")||!canWrite;
+  $("impProg").textContent=""; $("impNew").closest("label").hidden=!c("new");
+  $("scrim").hidden=false; $("imp").hidden=false;
+}
+function closeImport(){if(importing)return;$("imp").hidden=true;$("scrim").hidden=true;impRows=[]}
+async function runImport(){
+  const todo=impRows.filter(r=>r.kind_==="new"||r.kind_==="upd"); importing=true; $("impGo").disabled=true; $("impCancel").disabled=true;
+  let ok=0, bad=0; const items=[];
+  for(const r of todo){
+    const body={dept:r.dept,kind:r.kind,name:r.name,phone:r.phone,regDate:r.regDate,modDate:r.modDate,zones:r.zones,row:r.row};
+    if(r.kind_==="new") items.push({id:genId(),data:{...body,cleared:{},enrolled:$("impNew").checked?{}:null}});
+    else{
+      const kept=Object.fromEntries(Object.entries(r.target.cleared||{}).filter(([z])=>r.zones[z]));
+      if(r.modDate!==r.target.modDate) for(const k in kept) delete kept[k]; // 수정일이 바뀌면 새 알림으로 다시 시작
+      const ch=applyChange(r.target,{dept:r.dept,zones:r.zones},{nowIso:new Date().toISOString(),today:todayStr()});
+      for(const z of ch.removed) delete kept[z];
+      items.push({id:r.target.id,data:{...body,cleared:kept,enrolled:ch.enrolled,removeReq:ch.removeReq,removeDone:ch.removeDone,history:ch.history}});
+    }
+  }
+  let why="";
+  for(let i=0;i<items.length;i+=100){
+    const chunk=items.slice(i,i+100);
+    try{await api("setMany",{items:chunk});ok+=chunk.length}
+    catch(e){bad=items.length-ok;if(e?.code==="forbidden")canWrite=false;why=e.message||"";break}
+    $("impProg").textContent=`${ok} / ${items.length} 저장 중…`;
+  }
+  refresh();
+  importing=false; $("impCancel").disabled=false;
+  if(bad){$("impProg").textContent=`${ok}명 저장, ${bad}명 실패. ${why} 다시 시도하세요.`;$("impGo").disabled=false}
+  else{closeImport();toast(`${ok}명 반영했어요`)}
+}
+$("fileBtn").onclick=()=>$("fileIn").click();
+$("fileIn").onchange=async e=>{
+  const f=e.target.files[0]; e.target.value=""; if(!f) return;
+  if(!window.XLSX){toast("파일 읽기 도구를 불러오지 못했어요. 새로고침 후 다시 시도하세요.");return}
+  try{
+    const wb=XLSX.read(await f.arrayBuffer(),{type:"array",codepage:949});
+    let rows=null, lastErr;
+    for(const n of wb.SheetNames){try{rows=buildImport(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:""}),f.lastModified);break}catch(err){lastErr=err}}
+    if(!rows) throw lastErr;
+    showImport(rows);
+  }catch(err){toast(err?.message?.includes("성명")?err.message:"파일을 읽지 못했어요. 엑셀(.xlsx) 또는 CSV인지 확인하세요.")}
+};
+$("impCancel").onclick=closeImport; $("impGo").onclick=runImport;
+
+/* ---------- 알림 명단 엑셀 다운로드 ---------- */
+let downloads=null;
+async function downloadDue(){
+  if(!downloads||!window.XLSX){toast("다운로드를 사용할 수 없어요");return}
+  const t=todayStr();
+  const due=people.filter(p=>ZONES.some(([z])=>deleteOn(p,z)))
+    .sort((a,b)=>(DEPTS.indexOf(a.dept)-DEPTS.indexOf(b.dept))||(a.modDate||"").localeCompare(b.modDate||""));
+  if(!due.length){toast("알림 켜진 사람이 없어요");return}
+  const head=["부서명","구분","성명","전화번호","등록일","수정일","사유","경과일",...ZONES.map(([,l])=>l),"지울 구역"];
+  const cell=(p,z)=>deleteOn(p,z)?"삭제 필요":!p.zones?.[z]?"X":p.cleared?.[z]?`확인 ${fmt(p.cleared[z])}`:"O";
+  const why=p=>{const a=ZONES.some(([z])=>alarmOn(p,z)),b=ZONES.some(([z])=>removeOn(p,z));const h=lastMove(p);const mv=h&&h.from!==h.to?`팀 변경(${h.from}→${h.to})`:"구역 변경";return [a&&"퇴사",b&&mv].filter(Boolean).join(", ")};
+  const rows=due.map(p=>[p.dept,p.kind||"",p.name,p.phone||"",fmt(p.regDate).replace("—",""),p.modDate?fmt(p.modDate):"",why(p),p.modDate&&pastMod(p)?-daysUntil(p.modDate):"",
+    ...ZONES.map(([z])=>cell(p,z)),ZONES.filter(([z])=>deleteOn(p,z)).map(([,l])=>l).join(", ")]);
+  const ws=XLSX.utils.aoa_to_sheet([head,...rows]);
+  ws["!cols"]=[16,10,18,15,10,10,26,8,11,11,11,11,11,30].map(w=>({wch:w}));
+  ws["!autofilter"]={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:rows.length,c:head.length-1}})};
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,"지문삭제대상");
+  const buf=XLSX.write(wb,{bookType:"xlsx",type:"array"});
+  $("dlBtn").disabled=true;
+  try{await downloads.save({filename:`에스원_지문삭제대상_${t.replaceAll("-","")}.xlsx`,data:buf});toast("엑셀 파일을 저장했어요")}
+  catch(e){if(e?.code==="declined")return; if(e?.code==="rate_limited")toast("잠시 후 다시 눌러 주세요"); else if(["unavailable","not_granted","capability_disabled","capability_removed"].includes(e?.code)){$("dlBtn").hidden=true;toast("이 화면에서는 다운로드를 쓸 수 없어요")} else toast("다운로드하지 못했어요")}
+  finally{$("dlBtn").disabled=false}
+}
+$("dlBtn").onclick=downloadDue;
+
+/* ---------- 등록 명단 엑셀 다운로드 (가져오기와 같은 양식) ---------- */
+async function downloadList(){
+  if(!downloads||!window.XLSX){toast("다운로드를 사용할 수 없어요");return}
+  if(!people.length){toast("등록된 사람이 없어요");return}
+  const t=todayStr();
+  const order=d=>{const i=DEPTS.indexOf(d);return i<0?999:i};
+  const list=[...people].sort((a,b)=>(order(a.dept)-order(b.dept))||(a.dept||"").localeCompare(b.dept||"","ko")||(KINDS.indexOf(a.kind)-KINDS.indexOf(b.kind))||(a.row??1e9)-(b.row??1e9)||(a.name||"").localeCompare(b.name||"","ko"));
+  const st={active:"재직",soon:"수정일 예정",due:"지문 삭제 필요",new:"지문 등록 대기",done:"처리 완료"};
+  const d=s=>s?s.slice(2).replaceAll("-","."):"";
+  const head=["부서명","구분","성명","전화번호","등록일","수정일",...ZONES.map(([,l])=>l),"상태"];
+  const rows=list.map(p=>[p.dept||"",p.kind||"",p.name||"",p.phone||"",d(p.regDate),d(p.modDate),...ZONES.map(([z])=>p.zones?.[z]?"O":"X"),st[status(p)]||""]);
+  const ws=XLSX.utils.aoa_to_sheet([head,...rows]);
+  ws["!cols"]=[18,10,18,15,10,10,...ZONES.map(()=>10),14].map(w=>({wch:w}));
+  ws["!autofilter"]={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:rows.length,c:head.length-1}})};
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,"등록명단");
+  const buf=XLSX.write(wb,{bookType:"xlsx",type:"array"});
+  $("listBtn").disabled=true;
+  try{await downloads.save({filename:`에스원_지문등록명단_${t.replaceAll("-","")}.xlsx`,data:buf});toast(`${rows.length}명 명단을 저장했어요`)}
+  catch(e){if(e?.code==="declined")return; if(e?.code==="rate_limited")toast("잠시 후 다시 눌러 주세요"); else if(["unavailable","not_granted","capability_disabled","capability_removed"].includes(e?.code)){$("listBtn").hidden=true;toast("이 화면에서는 다운로드를 쓸 수 없어요")} else toast("다운로드하지 못했어요")}
+  finally{$("listBtn").disabled=false}
+}
+$("listBtn").onclick=downloadList;
+
+fillLists(); render();
+setInterval(render,10*60*1000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)render()});
+
+/* ================================================================
+   서버 연결 (구글 앱스 스크립트 웹 앱) · 로그인 · 사용자 관리
+   ================================================================ */
+const API=String(window.S1_API_URL||"").trim();
+let token=null; try{token=localStorage.getItem("s1token")}catch(e){}
+let me=null, snapNext=null, loading=false, again=false;
+const ROLE_NAME={admin:"관리자",editor:"편집",viewer:"보기"};
+const ST_NAME={pending:"대기",approved:"승인",rejected:"거절",disabled:"중지"};
+
+async function api(action,p={}){
+  if(!API) throw {code:"not_configured",message:"서버 주소가 설정되지 않았어요. config.js 에 웹 앱 URL 을 넣어 주세요."};
+  let res;
+  try{res=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action,token,...p})})}
+  catch(e){throw {code:"network",message:"서버에 연결하지 못했어요. 인터넷 연결을 확인하세요."}}
+  let j; try{j=await res.json()}catch(e){throw {code:"bad_response",message:"서버 응답을 읽지 못했어요. 웹 앱 배포 설정(액세스: 모든 사용자)을 확인하세요."}}
+  if(!j.ok){ if(j.error==="unauthorized"&&me) onLoggedOut(j.message); throw {code:j.error,message:j.message||"요청을 처리하지 못했어요."} }
+  return j;
+}
+function genId(){const a="abcdefghijklmnopqrstuvwxyz0123456789",r=crypto.getRandomValues(new Uint8Array(20));let s="";for(const x of r)s+=a[x%36];return s}
+
+/* 명단 불러오기: 30초마다, 화면으로 돌아왔을 때, 저장한 직후 */
+async function refresh(){
+  if(!me||!snapNext) return;
+  if(loading){again=true;return}
+  loading=true;
+  try{const j=await api("list");snapNext({docs:j.members.map(m=>{const {id,...d}=m;return {id,data:()=>d}})})}
+  catch(e){if(e.code!=="unauthorized")toast(e.message||"명단을 불러오지 못했어요")}
+  finally{loading=false;if(again){again=false;refresh()}}
+}
+async function wr(action,p){
+  try{await api(action,p)}
+  catch(e){if(e.code==="forbidden")e.code="invalid_argument";throw e}
+  finally{refresh()}
+}
+const SHEET_DB={collection(){return{
+  doc(id){id=id||genId();return{id,
+    set:body=>wr("set",{id,data:body}),
+    update:patch=>wr("update",{id,patch}),
+    delete:()=>wr("remove",{id})}},
+  onSnapshot(next){snapNext=next;refresh();return()=>{snapNext=null}}
+}}};
+
+/* 브라우저 다운로드 */
+downloads={save:async({filename,data})=>{
+  const type=filename.endsWith(".xlsx")?"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":"application/json";
+  const blob=data instanceof Blob?data:new Blob([data],{type});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),5000);
+  return {status:"saved"};
+}};
+
+/* ---------- 로그인 화면 ---------- */
+function authMsg(text,ok){const m=$("authMsg");m.textContent=text||"";m.hidden=!text;m.classList.toggle("ok",!!ok)}
+function authTab(which){
+  const login=which==="login";
+  $("tabLogin").setAttribute("aria-selected",login);$("tabSignup").setAttribute("aria-selected",!login);
+  $("loginForm").hidden=!login;$("signupForm").hidden=login;authMsg("");
+  (login?$("lId"):$("sId")).focus();
+}
+function showAuth(msg){$("auth").hidden=false;$("userbar").hidden=true;authMsg(msg||"");setTimeout(()=>$("lId").focus(),0)}
+$("tabLogin").onclick=()=>authTab("login");
+$("tabSignup").onclick=()=>authTab("signup");
+$("loginForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const id=$("lId").value.trim(),pw=$("lPw").value;
+  if(!id||!pw){authMsg("아이디와 비밀번호를 입력하세요.");return}
+  $("lBtn").disabled=true;$("lBtn").textContent="확인 중…";
+  try{const j=await api("login",{id,pw});token=j.token;try{localStorage.setItem("s1token",token)}catch(err){}$("lPw").value="";startSession(j.user)}
+  catch(err){authMsg(err.message)}
+  finally{$("lBtn").disabled=false;$("lBtn").textContent="로그인"}
+});
+$("signupForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const v={id:$("sId").value.trim(),name:$("sName").value.trim(),pw:$("sPw").value,dept:$("sDept").value.trim(),phone:$("sPhone").value.trim()};
+  if(!/^[A-Za-z0-9._-]{4,30}$/.test(v.id)){authMsg("아이디는 영문·숫자·점(.)·밑줄(_)·하이픈(-)으로 4~30자예요.");return}
+  if(!v.name){authMsg("이름을 입력하세요.");return}
+  if(v.pw.length<8){authMsg("비밀번호는 8자 이상이어야 해요.");return}
+  if(v.pw!==$("sPw2").value){authMsg("비밀번호 확인이 맞지 않아요.");return}
+  $("sBtn").disabled=true;
+  try{await api("signup",v);$("signupForm").reset();authTab("login");$("lId").value=v.id;authMsg("가입 신청을 보냈어요. 관리자가 승인하면 로그인할 수 있어요.",true)}
+  catch(err){authMsg(err.message)}
+  finally{$("sBtn").disabled=false}
+});
+
+let subscribed=false;
+function startSession(u){
+  me=u; db=SHEET_DB; canWrite=u.role==="admin"||u.role==="editor";
+  $("auth").hidden=true;$("userbar").hidden=false;
+  $("meName").textContent=u.name&&u.name!==u.id?`${u.name} (${u.id})`:u.id;$("meRole").textContent=ROLE_NAME[u.role]||"";
+  $("usersBtn").hidden=u.role!=="admin";
+  $("addBtn").disabled=!canWrite;$("fileBtn").disabled=!canWrite;
+  $("dlBtn").hidden=false;$("listBtn").hidden=false;
+  if(!canWrite) $("note").textContent="보기 전용 계정이에요. 수정하려면 관리자에게 편집 권한을 요청하세요.";
+  if(!subscribed){subscribed=true;db.collection(COL).onSnapshot(s=>{people=s.docs.map(x=>({id:x.id,...x.data()}));fillLists();render()})}
+  else refresh();
+  if(u.role==="admin") loadUsers(true);
+}
+function onLoggedOut(msg){
+  token=null;try{localStorage.removeItem("s1token")}catch(e){}
+  me=null;people=[];closeUsers();closePw();
+  if(sheetOpen()) closeSheet();
+  render();showAuth(msg||"");
+}
+$("logoutBtn").onclick=async()=>{try{await api("logout")}catch(e){}onLoggedOut("로그아웃했어요.");$("authMsg").classList.add("ok")};
+
+setInterval(()=>{if(me&&!document.hidden)refresh()},30000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&me)refresh()});
+
+/* ---------- 비밀번호 변경 ---------- */
+function openPw(){$("pwForm").reset();$("pMsg").hidden=true;$("scrim").hidden=false;$("pwDlg").hidden=false;$("pOld").focus()}
+function closePw(){if($("pwDlg").hidden)return;$("pwDlg").hidden=true;if($("usersDlg").hidden&&!sheetOpen()&&$("imp").hidden)$("scrim").hidden=true}
+$("pwBtn").onclick=openPw;$("pwClose").onclick=closePw;
+$("pwForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const m=$("pMsg"),oldPw=$("pOld").value,newPw=$("pNew").value;
+  if(newPw.length<8){m.textContent="새 비밀번호는 8자 이상이어야 해요.";m.hidden=false;return}
+  if(newPw!==$("pNew2").value){m.textContent="새 비밀번호 확인이 맞지 않아요.";m.hidden=false;return}
+  $("pBtn").disabled=true;
+  try{await api("changePassword",{oldPw,newPw});closePw();toast("비밀번호를 바꿨어요")}
+  catch(err){m.textContent=err.message;m.hidden=false}
+  finally{$("pBtn").disabled=false}
+});
+
+/* ---------- 사용자 관리 (관리자) ---------- */
+let usersList=[], delArmedUser=null, migItems=null;
+async function loadUsers(quiet){
+  try{const j=await api("users");usersList=j.users;renderUsers()}
+  catch(e){if(!quiet){$("uMsg").textContent=e.message;$("uMsg").hidden=false}}
+}
+function renderUsers(){
+  const pend=usersList.filter(u=>u.status==="pending");
+  $("usersBtn").textContent=pend.length?`사용자 관리 · 승인 대기 ${pend.length}`:"사용자 관리";
+  $("usersBtn").classList.toggle("has",!!pend.length);
+  $("pendCount").textContent=pend.length?`${pend.length}명`:"";
+  $("pendBody").innerHTML=pend.length?pend.map(u=>`<tr><td class="mono">${esc(u.id)}</td><td>${esc(u.name)}</td><td>${esc(u.dept)||"—"}</td><td class="mono">${esc(u.phone)||"—"}</td><td class="mono">${esc(u.createdAt)}</td><td>
+    <button type="button" class="ok" data-u="${esc(u.id)}" data-act="approve-editor">승인 (편집)</button><button type="button" data-u="${esc(u.id)}" data-act="approve-viewer">승인 (보기)</button><button type="button" class="danger-text" data-u="${esc(u.id)}" data-act="reject">거절</button></td></tr>`).join(""):'<tr><td colspan="6" class="note">승인을 기다리는 신청이 없어요.</td></tr>';
+  const rest=usersList.filter(u=>u.status!=="pending");
+  $("userBody").innerHTML=rest.map(u=>{const self=u.id===me?.id;return `<tr><td class="mono">${esc(u.id)}${self?' <span class="note">(나)</span>':""}</td><td>${esc(u.name)}</td><td>${esc(u.dept)||"—"}</td>
+    <td><select data-u="${esc(u.id)}" data-act="role" ${self?"disabled":""}>${Object.entries(ROLE_NAME).map(([k,v])=>`<option value="${k}"${u.role===k?" selected":""}>${v}</option>`).join("")}</select></td>
+    <td><span class="stchip ${u.status}">${ST_NAME[u.status]||u.status}</span></td><td class="mono">${esc(u.lastLogin)||"—"}</td><td>
+    ${self?"":(u.status==="approved"?`<button type="button" data-u="${esc(u.id)}" data-act="disable">중지</button>`:`<button type="button" class="ok" data-u="${esc(u.id)}" data-act="enable">다시 허용</button>`)}
+    ${self?"":`<button type="button" class="danger-text" data-u="${esc(u.id)}" data-act="delete">${delArmedUser===u.id?"한 번 더 누르면 삭제":"삭제"}</button>`}</td></tr>`}).join("");
+  const cur=$("rpUser").value;
+  $("rpUser").innerHTML='<option value="">비밀번호를 초기화할 사용자</option>'+rest.filter(u=>u.id!==me?.id).map(u=>`<option value="${esc(u.id)}"${u.id===cur?" selected":""}>${esc(u.name)} (${esc(u.id)})</option>`).join("");
+}
+function openUsers(){$("uMsg").hidden=true;$("migMsg").textContent="";$("scrim").hidden=false;$("usersDlg").hidden=false;loadUsers()}
+function closeUsers(){if($("usersDlg").hidden)return;$("usersDlg").hidden=true;delArmedUser=null;if($("pwDlg").hidden&&!sheetOpen()&&$("imp").hidden)$("scrim").hidden=true}
+$("usersBtn").onclick=openUsers;$("usersClose").onclick=closeUsers;
+async function userAct(fn){$("uMsg").hidden=true;try{await fn();await loadUsers()}catch(e){$("uMsg").textContent=e.message;$("uMsg").hidden=false}}
+$("usersDlg").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-act]");if(!b)return;
+  const id=b.dataset.u,act=b.dataset.act;
+  if(act==="approve-editor") userAct(()=>api("userUpdate",{id,status:"approved",role:"editor"}));
+  else if(act==="approve-viewer") userAct(()=>api("userUpdate",{id,status:"approved",role:"viewer"}));
+  else if(act==="reject") userAct(()=>api("userUpdate",{id,status:"rejected"}));
+  else if(act==="disable") userAct(()=>api("userUpdate",{id,status:"disabled"}));
+  else if(act==="enable") userAct(()=>api("userUpdate",{id,status:"approved"}));
+  else if(act==="delete"){ if(delArmedUser!==id){delArmedUser=id;renderUsers();return} delArmedUser=null; userAct(()=>api("userDelete",{id})); }
+});
+$("usersDlg").addEventListener("change",e=>{
+  const s=e.target.closest("select[data-act=role]");if(!s)return;
+  userAct(()=>api("userUpdate",{id:s.dataset.u,role:s.value}));
+});
+$("rpBtn").onclick=()=>{
+  const id=$("rpUser").value,pw=$("rpPw").value.trim();
+  if(!id){$("uMsg").textContent="사용자를 고르세요.";$("uMsg").hidden=false;return}
+  if(pw.length<8){$("uMsg").textContent="임시 비밀번호는 8자 이상이어야 해요.";$("uMsg").hidden=false;return}
+  userAct(async()=>{await api("userResetPassword",{id,pw});$("rpPw").value="";toast("비밀번호를 초기화했어요. 임시 비밀번호를 본인에게 알려 주세요")});
+};
+$("migIn").onchange=async e=>{
+  const f=e.target.files[0];migItems=null;$("migBtn").disabled=true;$("migMsg").textContent="";
+  if(!f)return;
+  try{
+    const j=JSON.parse(await f.text());
+    const list=Array.isArray(j)?j:j.members;
+    if(!Array.isArray(list)||!list.length) throw 0;
+    migItems=list.filter(m=>m&&m.id&&m.name).map(m=>{const {id,...d}=m;return {id:String(id),data:d}});
+    const exist=new Set(people.map(p=>p.id));
+    const over=migItems.filter(x=>exist.has(x.id)).length;
+    $("migMsg").textContent=`${migItems.length}명을 찾았어요${over?` (그중 ${over}명은 이미 있어서 덮어써요)`:""}. ‘이전하기’를 누르세요.`;
+    $("migBtn").disabled=!migItems.length;
+  }catch(err){$("migMsg").textContent="백업 파일을 읽지 못했어요. ‘이전용 백업 받기’로 받은 JSON 파일인지 확인하세요."}
+};
+$("migBtn").onclick=async()=>{
+  if(!migItems)return;
+  $("migBtn").disabled=true;let done=0;
+  try{
+    for(let i=0;i<migItems.length;i+=100){
+      const chunk=migItems.slice(i,i+100);
+      await api("setMany",{items:chunk});done+=chunk.length;
+      $("migMsg").textContent=`${done} / ${migItems.length}명 옮기는 중…`;
+    }
+    $("migMsg").textContent=`${done}명을 옮겼어요.`;migItems=null;$("migIn").value="";refresh();
+  }catch(e){$("migMsg").textContent=`${done}명까지 옮기고 멈췄어요: ${e.message} 다시 ‘이전하기’를 누르면 이어서 덮어써요.`;$("migBtn").disabled=false}
+};
+
+/* 다른 창(사용자 관리 · 비밀번호)이 열려 있을 때 바깥 클릭과 Esc */
+{const prev=$("scrim").onclick;$("scrim").onclick=e=>{if(!$("pwDlg").hidden){closePw();return}if(!$("usersDlg").hidden){closeUsers();return}prev&&prev(e)}}
+document.addEventListener("keydown",e=>{if(e.key!=="Escape"||e.isComposing)return;if(!$("pwDlg").hidden)closePw();else if(!$("usersDlg").hidden)closeUsers()});
+
+/* 시작 */
+(async()=>{
+  if(!API){showAuth("서버 주소가 설정되지 않았어요. config.js 에 웹 앱 URL 을 넣어 주세요.");return}
+  if(!token){showAuth("");return}
+  try{const j=await api("me");startSession(j.user)}
+  catch(e){showAuth(e.code==="unauthorized"?"":e.message)}
+})();
+
+</script>
+</body>
+</html>
